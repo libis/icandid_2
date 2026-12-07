@@ -102,6 +102,14 @@ class UserController extends Controller
                     }
                 }
             }
+
+            $index = count($shelf->items);
+            while ($index) {
+                if (is_string($shelf->items[$index-1]->value)) {
+                    unset($shelf->items[$index-1]);
+                }
+                $index--;
+            }
         }
 
         return $eshelves;
@@ -264,15 +272,9 @@ class UserController extends Controller
     }
     
     public function access($apikey) {
-        if ($apikey == "ei3a333ca0399a22b50nfcd31de9938i11e4ddf" ) {
-            // special user access to all available datasets to be used to collect statistics
-            return array("datasets" => array_map(function($d) { return $d->internalident; },\App\Dataset::where('available',1)->get()->all()), "api"=>true);
-        } else {
-            $data = User::where('apikey',$apikey)->get()->first();
-            if ($data == Null) abort(404);
-            return array("datasets" => $data->access(), "api"=> (count(array_filter($data->getPermissions()["resources"], function($v, $k) { return $v->reference == "api"; },ARRAY_FILTER_USE_BOTH )) > 0));
-        }
-
+        $data = User::where('apikey',$apikey)->get()->first();
+        if ($data == Null) abort(404);
+        return array("datasets" => $data->access(), "api"=> (count(array_filter($data->getPermissions()["resources"], function($v, $k) { return $v->reference == "api"; },ARRAY_FILTER_USE_BOTH )) > 0));
     }
 
 

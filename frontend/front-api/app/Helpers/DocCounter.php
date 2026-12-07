@@ -23,15 +23,20 @@ class DocCounter {
             }
           }');
         $this->url = config('elastic.url');
-        $this->username = config('elastic.user');
-        $this->password = config('elastic.password');
-        $this->apikey = "ei3a333ca0399a22b50nfcd31de9938i11e4ddf";
+        $user = \App\User::where('eppn','statistics')
+                ->where('active',1)
+                ->whereDate('startdate', '<=', Carbon::now())
+                ->whereDate('enddate', '>=', Carbon::now())
+                ->firstOrFail();
+        $this->apikey = $user->apikey;
+
         $this->today = new \DateTime();
         $this->job = \App\Dataset::where("available",1)->where('recordcountdate','<',$this->today->format("Y-m-d"))->orderBy('recordcountdate','ASC')->first();
     }    
 
     public function exec() {
         if ($this->hasJobToDo()) {
+            Log::info("Running DocCounter");
             $client = new Client();
             $this->esquery->query->bool->should[0] = ["term" => ['isBasedOn.isPartOf.@id' => $this->job->internalident] ];
             Log::info(print_r($this->esquery, True));
@@ -40,11 +45,7 @@ class DocCounter {
                     'headers' => [
                       'Content-Type' => 'application/json',
                       'APIKEY' => $this->apikey
-                    ],  
-                    'auth' => [
-                        $this->username, 
-                        $this->password
-                    ], 
+                    ]
                     'verify' => false
                 ]
             );
